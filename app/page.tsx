@@ -1,5 +1,5 @@
 import {
-  SignedIn,
+  SignIn,
   SignedOut,
   SignInButton,
   SignUpButton,
@@ -32,7 +32,7 @@ export default function Home() {
           </div>
         </SignedOut>
 
-        <SignedIn>
+        <SignIn>
           <div className="flex flex-col items-center gap-4">
             <UserButton />
 
