@@ -1,10 +1,4 @@
-import {
-  SignIn,
-  SignedOut,
-  SignInButton,
-  SignUpButton,
-  UserButton,
-} from "@clerk/nextjs";
+import { SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 
 export default function Home() {
   return (
@@ -16,7 +10,11 @@ export default function Home() {
           AI-powered reading platform.
         </p>
 
-        <SignedOut>
+        <div className="flex flex-col items-center gap-4">
+          <UserButton />
+
+          <p className="text-zinc-300">Welcome to Lektura.</p>
+
           <div className="flex justify-center gap-4">
             <SignInButton mode="modal">
               <button className="rounded-lg bg-white px-5 py-2 text-black">
@@ -30,17 +28,7 @@ export default function Home() {
               </button>
             </SignUpButton>
           </div>
-        </SignedOut>
-
-        <SignIn>
-          <div className="flex flex-col items-center gap-4">
-            <UserButton />
-
-            <p className="text-green-400">
-              ✅ You are signed in!
-            </p>
-          </div>
-        </SignedIn>
+        </div>
       </div>
     </main>
   );
