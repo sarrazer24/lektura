@@ -19,7 +19,8 @@ export type LibraryActionResult<T> =
   | { ok: false; error: string };
 
 async function ensureAuthenticatedUser(): Promise<LibraryActionResult<{ userId: string }>> {
-  const { userId } = auth();
+  const { userId } = await auth();
+
 
   if (!userId) {
     return {
@@ -65,13 +66,6 @@ async function ensureAuthenticatedUser(): Promise<LibraryActionResult<{ userId: 
     ok: true,
     data: { userId: clerkUser.id },
   };
-}
-
-/**
- * Ensures the active Clerk user has a matching Prisma user record.
- */
-export async function ensureLibraryUser(): Promise<LibraryActionResult<{ userId: string }>> {
-  return ensureAuthenticatedUser();
 }
 
 /**

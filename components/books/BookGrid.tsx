@@ -4,6 +4,7 @@ import { FeedbackState } from "@/components/common/FeedbackState";
 
 import { BookCard } from "./BookCard";
 import type { ReactNode } from "react";
+import * as React from "react";
 
 export interface BookGridProps {
   /**
@@ -52,7 +53,7 @@ export function BookGrid({
   return (
     <div className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", className)}>
       {books.map((book) => (
-        <div key={book.id}>{renderBook ? renderBook(book) : <BookCard book={book} />}</div>
+        <React.Fragment key={book.id}>{renderBook ? renderBook(book) : <BookCard book={book} />}</React.Fragment>
       ))}
     </div>
   );

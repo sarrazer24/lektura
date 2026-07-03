@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import * as React from "react";
@@ -9,6 +8,7 @@ import { BookGrid } from "@/components/books/BookGrid";
 import { BookGridSkeleton } from "@/components/books/BookGridSkeleton";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toaster";
+import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { getLibraryBooks, removeLibraryBook, updateLibraryReadingStatus } from "@/actions/library";
 import type { ReadingStatus } from "@/services/library";
 import type { Book } from "@/types/book";
@@ -42,37 +42,36 @@ function toBook(userBook: UserBook): LibraryBookView {
 }
 
 export default function LibraryPage() {
-  const [books, setBooks] = React.useState<UserBook[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
   const [pendingId, setPendingId] = React.useState<string | null>(null);
+  const { data: books, error, loading, run, setData } = useAsyncResource<UserBook[]>([]);
   const { toast } = useToast();
 
   const loadBooks = React.useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
     const result = await getLibraryBooks();
 
-    if (result.ok) {
-      setBooks(result.data);
-      setError(null);
-    } else {
-      setBooks([]);
-      setError(result.error);
-      toast({
-        title: "Unable to load library",
-        description: result.error,
-        variant: "destructive",
-      });
+    if (!result.ok) {
+      throw new Error(result.error);
     }
 
-    setLoading(false);
+    return result.data;
+
   }, []);
 
   React.useEffect(() => {
-    void loadBooks();
-  }, [loadBooks]);
+    void run(loadBooks);
+  }, [loadBooks, run]);
+
+  React.useEffect(() => {
+    if (!error) {
+      return;
+    }
+
+    toast({
+      title: "Unable to load library",
+      description: error,
+      variant: "destructive",
+    });
+  }, [error, toast]);
 
   const handleStatusChange = React.useCallback(async (openLibraryId: string, status: ReadingStatus) => {
     setPendingId(openLibraryId);
@@ -80,7 +79,7 @@ export default function LibraryPage() {
     const result = await updateLibraryReadingStatus(openLibraryId, status);
 
     if (result.ok && result.data) {
-      setBooks((currentBooks) =>
+      setData((currentBooks) =>
         currentBooks.map((book) =>
           book.openLibraryId === openLibraryId
             ? { ...book, status: result.data?.status ?? status, finishedAt: result.data?.finishedAt ?? null }
@@ -92,14 +91,12 @@ export default function LibraryPage() {
         description: `Reading status updated to ${status.replace("-", " ")}.`,
       });
     } else if (result.ok && !result.data) {
-      setError("The selected book could not be updated.");
       toast({
         title: "Unable to update status",
         description: "The selected book could not be updated.",
         variant: "destructive",
       });
     } else if (!result.ok) {
-      setError(result.error);
       toast({
         title: "Unable to update status",
         description: result.error,
@@ -115,30 +112,29 @@ export default function LibraryPage() {
 
     const result = await removeLibraryBook(openLibraryId);
 
-    if (result.ok && result.data) {
-      setBooks((currentBooks) => currentBooks.filter((book) => book.openLibraryId !== openLibraryId));
+    if (!result.ok) {
       toast({
-        title: "Book removed",
-        description: "The book was removed from your library.",
+        title: "Unable to remove book",
+        description: result.error,
+        variant: "destructive",
       });
-    } else if (result.ok && !result.data) {
-      setError("The selected book could not be removed.");
+    } else if (!result.data) {
       toast({
         title: "Unable to remove book",
         description: "The selected book could not be removed.",
         variant: "destructive",
       });
     } else {
-      setError(result.error);
+      setData((currentBooks) => currentBooks.filter((book) => book.openLibraryId !== openLibraryId));
       toast({
-        title: "Unable to remove book",
-        description: result.error,
-        variant: "destructive",
+        title: "Book removed",
+        description: "The book was removed from your library.",
       });
     }
 
     setPendingId(null);
-  }, []);
+  }, [setData, toast]);
+
 
   const displayBooks = books.map(toBook);
   const booksById = React.useMemo(

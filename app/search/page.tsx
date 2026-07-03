@@ -8,15 +8,14 @@ import { BookGridSkeleton } from "@/components/books/BookGridSkeleton";
 import { SearchBar } from "@/components/books/SearchBar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toaster";
+import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { useDebounce } from "@/hooks/useDebounce";
 import { searchBooks } from "@/services/openlibrary";
 import type { Book } from "@/types/book";
 
 export default function SearchPage() {
   const [query, setQuery] = React.useState("");
-  const [books, setBooks] = React.useState<Book[]>([]);
-  const [loading, setLoading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const { data: books, error, loading, reset, run } = useAsyncResource<Book[]>([]);
   const { toast } = useToast();
   const debouncedQuery = useDebounce(query, 400);
 
@@ -24,53 +23,25 @@ export default function SearchPage() {
     const trimmedQuery = debouncedQuery.trim();
 
     if (!trimmedQuery) {
-      setBooks([]);
-      setLoading(false);
-      setError(null);
+      reset();
       return;
     }
 
-    let isActive = true;
-
-    const runSearch = async () => {
-      setLoading(true);
-      setError(null);
-
+    void run(async () => {
       const result = await searchBooks(trimmedQuery);
 
-      if (!isActive) {
-        return;
+      if (!result.ok) {
+        throw new Error(result.error.message);
       }
 
-      if (result.ok) {
-        setBooks(result.data);
-        setError(null);
-      } else {
-        setBooks([]);
-        setError(result.error.message);
-        toast({
-          title: "Search failed",
-          description: result.error.message,
-          variant: "destructive",
-        });
-      }
-
-      setLoading(false);
-    };
-
-    void runSearch();
-
-    return () => {
-      isActive = false;
-    };
-  }, [debouncedQuery]);
+      return result.data;
+    });
+  }, [debouncedQuery, reset, run]);
 
   const handleClear = React.useCallback(() => {
     setQuery("");
-    setBooks([]);
-    setError(null);
-    setLoading(false);
-  }, []);
+    reset();
+  }, [reset]);
 
   const handleRetry = React.useCallback(() => {
     const trimmedQuery = query.trim();
@@ -79,27 +50,28 @@ export default function SearchPage() {
       return;
     }
 
-    setError(null);
-    setLoading(true);
-
-    void (async () => {
+    void run(async () => {
       const result = await searchBooks(trimmedQuery);
 
-      if (result.ok) {
-        setBooks(result.data);
-      } else {
-        setBooks([]);
-        setError(result.error.message);
-        toast({
-          title: "Search failed",
-          description: result.error.message,
-          variant: "destructive",
-        });
+      if (!result.ok) {
+        throw new Error(result.error.message);
       }
 
-      setLoading(false);
-    })();
-  }, [query]);
+      return result.data;
+    });
+  }, [query, run]);
+
+  React.useEffect(() => {
+    if (!error) {
+      return;
+    }
+
+    toast({
+      title: "Search failed",
+      description: error,
+      variant: "destructive",
+    });
+  }, [error, toast]);
 
   const trimmedQuery = query.trim();
   const hasSearchText = trimmedQuery.length > 0;

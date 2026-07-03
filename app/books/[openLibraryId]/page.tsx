@@ -8,6 +8,7 @@ import { BookDetailsSkeleton } from "@/components/books/BookDetailsSkeleton";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toaster";
 import { addLibraryBook } from "@/actions/library";
+import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { getCover, getBook } from "@/services/openlibrary";
 import type { Book } from "@/types/book";
 
@@ -33,70 +34,45 @@ function formatPublicationInfo(book: Book): string {
 
 export default function BookDetailsPage({ params }: { params: PageParams }) {
   const openLibraryId = params.openLibraryId;
-  const [book, setBook] = React.useState<Book | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const { data: book, error, loading, run } = useAsyncResource<Book | null>(null);
   const [saving, setSaving] = React.useState(false);
   const { toast } = useToast();
 
   React.useEffect(() => {
-    let isActive = true;
-
-    const loadBook = async () => {
-      setLoading(true);
-      setError(null);
-
+    void run(async () => {
       const result = await getBook(openLibraryId);
 
-      if (!isActive) {
-        return;
+      if (!result.ok) {
+        throw new Error(result.error.message);
       }
 
-      if (result.ok) {
-        setBook(result.data);
-        setError(null);
-      } else {
-        setBook(null);
-        setError(result.error.message);
-        toast({
-          title: "Unable to load book",
-          description: result.error.message,
-          variant: "destructive",
-        });
-      }
-
-      setLoading(false);
-    };
-
-    void loadBook();
-
-    return () => {
-      isActive = false;
-    };
-  }, [openLibraryId, toast]);
+      return result.data;
+    });
+  }, [openLibraryId, run]);
 
   const handleRetry = React.useCallback(() => {
-    setLoading(true);
-    setError(null);
-
-    void (async () => {
+    void run(async () => {
       const result = await getBook(openLibraryId);
 
-      if (result.ok) {
-        setBook(result.data);
-      } else {
-        setBook(null);
-        setError(result.error.message);
-        toast({
-          title: "Unable to load book",
-          description: result.error.message,
-          variant: "destructive",
-        });
+      if (!result.ok) {
+        throw new Error(result.error.message);
       }
 
-      setLoading(false);
-    })();
-  }, [openLibraryId, toast]);
+      return result.data;
+    });
+  }, [openLibraryId, run]);
+
+  React.useEffect(() => {
+    if (!error) {
+      return;
+    }
+
+    toast({
+      title: "Unable to load book",
+      description: error,
+      variant: "destructive",
+    });
+  }, [error, toast]);
 
   const handleAddBook = React.useCallback(async () => {
     if (!book) {

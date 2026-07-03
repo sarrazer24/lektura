@@ -54,10 +54,6 @@ export function Toaster({ children }: { children: React.ReactNode }) {
 
       setToasts((currentToasts) => [...currentToasts, { id, ...input }]);
 
-      window.setTimeout(() => {
-        dismiss(id);
-      }, 5000);
-
       return id;
     },
     [dismiss],
@@ -84,7 +80,6 @@ export function Toaster({ children }: { children: React.ReactNode }) {
 
 function ToastItemView({
   description,
-  id,
   onDismiss,
   title,
   variant = "default",
@@ -97,7 +92,8 @@ function ToastItemView({
         "group pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-2xl border bg-background p-4 pr-10 shadow-lg transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:slide-out-to-right-full",
         variant === "destructive" ? "border-destructive/30" : "border-border",
       )}
-      open
+      defaultOpen
+      duration={5000}
       onOpenChange={(open) => {
         if (!open) {
           onDismiss();
